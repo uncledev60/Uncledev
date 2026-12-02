@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>يازول – Yazool</title><script src="firebase-config.js"></script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#c8561c"><link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6ecd9;--card:#fffaf0;--ink:#2b2118;--mut:#7a6a58;--pri:#c8561c;--grn:#2f8f5b;--bd:#e3d3b5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1712;--card:#272018;--ink:#f3e8d6;--mut:#b5a58f;--pri:#ec7a3c;--grn:#4cc183;--bd:#3d3326;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1712;--card:#272018;--ink:#f3e8d6;--mut:#b5a58f;--pri:#ec7a3c;--grn:#4cc183;--bd:#3d3326;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Tajawal","Segoe UI",Tahoma,sans-serif}
+body{max-width:560px;margin:auto;padding:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px;margin-bottom:10px}
+h1{margin:0;font-size:24px;color:var(--pri)}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px}
+button.p{background:var(--pri);color:#fff;border:0;font-weight:700}button:disabled{opacity:.45}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row{display:flex;gap:6px;flex-wrap:wrap}
+.bar{height:9px;border-radius:9px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%;transition:width .4s}
+.st{font-size:13px;margin-bottom:6px}.st b{display:flex;justify-content:space-between;font-weight:600;margin-bottom:2px}
+#log{max-height:150px;overflow:auto;font-size:14px;line-height:1.7}#log div{border-bottom:1px dashed var(--bd);padding:3px 0}
+.tag{font-size:12px;color:var(--mut)}.ev{border:2px solid var(--pri)}input{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);width:100%;background:var(--bg);color:var(--ink);margin:6px 0}
+svg{width:100%;height:auto;border-radius:14px;display:block}.loc.on{background:var(--pri);color:#fff;border:0}
+@keyframes bob{to{transform:translateY(-2px)}}@keyframes cl{to{transform:translateX(50px)}}@keyframes wv{to{transform:translateX(-24px)}}@keyframes sn{to{transform:scale(1.08)}}@keyframes bl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@keyframes fl{to{transform:translateY(3px) rotate(2deg)}}.bob{animation:bob .9s ease-in-out infinite alternate}.cl{animation:cl 14s ease-in-out infinite alternate}.wv{animation:wv 3s linear infinite alternate}.sun{transform-origin:center;transform-box:fill-box;animation:sn 3s ease-in-out infinite alternate}.bl{transform-box:fill-box;transform-origin:center;animation:bl 4s infinite}.fl{animation:fl 2s ease-in-out infinite alternate}
+</style></head><body>
+<div class="top"><h1>يازول <small class="tag">Yazool</small></h1><div class="row"><button onclick="menu()">☰</button></div></div>
+<div id="stage"></div>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const JOBS={"ركشجي":{pay:2500,ic:"🛺",d:"تدور في شوارع الخرطوم"},"تاجر سوق":{pay:3200,ic:"🧺",d:"بتبيع وتشتري في السوق"},"موظف حكومة":{pay:2000,ic:"💼",d:"مرتب ثابت وصبر كتير"},"سواق أمجاد":{pay:2800,ic:"🚐",d:"خط بحري – الخرطوم"}};
+const SL=["الصباح","الضهر","العصر","الليل"];
+const LOCS={home:["🏠","البيت"],work:["🛠️","الشغل"],souq:["🛒","السوق"],nile:["🌊","شارع النيل"],mosque:["🕌","الجامع"],tea:["☕","ست الشاي"]};
+const MISS=[["اشتغل 5 مرات",s=>s.c.work>=5],["اتصل بالوالدة 3 مرات",s=>s.c.call>=3],["ادخر 15000 جنيه",s=>s.money>=15000],["اطلع طلعة على النيل",s=>s.c.nile>=1],["سمعتك توصل 25",s=>s.rep>=25],["عيش 10 أيام",s=>s.day>=11]];
+const ACT={
+home:[["🍳 فطور فول وطعمية (−500)",s=>{s.money-=500;s.hunger-=45;s.mood+=3;return"فول بالزيت والجبنة.. الله يبارك."},s=>s.money>=500],["🛌 نوم وراحة",s=>{s.energy+=45;s.hunger+=10;return"نومة هنيئة تحت المروحة."},()=>1],["📞 كلّم الوالدة",s=>{s.family+=10;s.mood+=6;s.c.call++;return"الوالدة: «يا ولدي اتغدّيت؟ ربنا يفتحها عليك».";},()=>1],["🧹 ساعد في البيت",s=>{s.family+=8;s.energy-=10;return"الأسرة مبسوطة منك."},()=>1]],
+work:[["💪 اشتغل",s=>{const p=Math.round(JOBS[s.job].pay*(1+s.lvl*.4)*(0.8+Math.random()*.7));s.money+=p;s.energy-=25;s.hunger+=15;s.rep+=2;s.c.work++;return`اشتغلت وكسبت ${p} جنيه.`},s=>s.energy>=25]],
+souq:[["🥬 اشتري ملاح وخضار (−1500)",s=>{s.money-=1500;s.family+=6;s.hunger-=10;return"اشتريت بامية وويكة وطماطم.. البيت فرحان."},s=>s.money>=1500],["🗣️ فاصل مع التاجر",s=>{const g=Math.random()<.5;if(g){s.money+=600;return"فاصلت وكسبت 600 جنيه. «يازول انت شاطر!»"}s.rep-=1;return"التاجر زعل وقال ما في."},()=>1]],
+nile:[["🌅 طلعة مع الشلة (−800)",s=>{s.money-=800;s.mood+=22;s.rep+=3;s.c.nile++;s.energy-=8;return"طلعة جميلة على النيل عند المقرن والذرة."},s=>s.money>=800],["☕ قهوة جبنة (−300)",s=>{s.money-=300;s.mood+=10;return"قهوة جبنة وونسة والنيل قدامك."},s=>s.money>=300]],
+mosque:[["🤲 صلاة وذكر",s=>{s.mood+=9;s.rep+=3;return"قلبك ارتاح."}],["🤝 زيارة جيران",s=>{s.rep+=4;s.family+=2;return"الجيران دعوا ليك بالخير."}]],
+tea:[["🍵 شاي بالنعناع (−300)",s=>{s.money-=300;s.mood+=8;s.rep+=1;return"ست الشاي حاجة آمنة: «الشاي بالنعناع يا ولدي!»"},s=>s.money>=300],["📰 اسمع أخبار الحي",s=>{s.rep+=2;s.mood+=2;return"سمعت أخبار الكهرباء والموية والغلا."}]]};
+const EVT=[
+["⚡ الكهرباء قطعت","الحر شديد ومافي كهرباء.",[["اشتري ثلج (−400)",s=>{s.money-=400;s.mood+=3;return"الثلج انقذ الموقف."}],["اتحمل",s=>{s.mood-=10;s.energy-=8;return"سهرت من الحر."}]]],
+["👵 الجارة بتطلب مساعدة","جارتك محتاجة تشيل ليها قارورة غاز.",[["ساعد",s=>{s.rep+=6;s.energy-=8;return"الجارة دعت ليك."}],["اعتذر",s=>{s.rep-=2;return"قلت ما فاضي."}]]],
+["🚗 زحمة كبري النيل الأزرق","محتاج توصل بسرعة.",[["ركشة (−600)",s=>{s.money-=600;return"وصلت بسلام."}],["امشي",s=>{s.energy-=15;s.mood-=4;return"مشيت وتعبت."}]]],
+["💍 دعوة فرح","فرح ابن عمك الليلة.",[["احضر (−1200)",s=>{s.money-=1200;s.mood+=18;s.family+=10;s.rep+=4;return"زغاريد وطبل ودلكة.. فرح تاريخي."}],["اعتذر",s=>{s.family-=6;return"أهلك زعلوا شوية."}]]],
+["🤲 مناسبة عزاء","توفي قريب بعيد.",[["اشارك (−800)",s=>{s.money-=800;s.rep+=7;s.family+=5;return"واجب لازم."}],["اتصل بس",s=>{s.rep+=1;return"اتصلت بالتعزية."}]]],
+["💧 الموية قطعت","ما في موية في الحنفية.",[["اشتري جرادل (−350)",s=>{s.money-=350;return"جبت موية من الكارو."}],["اطلب من الجيران",s=>{s.rep-=1;s.mood-=2;return"الجيران ساعدوك لكن اتحرجت."}]]],
+["💸 صاحبك كمال يطلب سلف","كمال: «يازول ورّيني حاجة بسيطة 2000».",[["سلّفو (−2000)",s=>{s.money-=2000;s.rep+=8;return"كمال امتن ليك."}],["اعتذر",s=>{s.rep-=3;return"كمال زعل منك."}]]],
+["🎁 رزق من حيث لا تحتسب","لقيت مبلغ مستخبي في جيب الجاكيت!",[["احمد ربنا",s=>{s.money+=1500;s.mood+=8;return"+1500 جنيه!"}]]]];
+let S,ev=null,uid=null,db=null,sv=null,saveT=null;
+const def=()=>({name:"",job:"",day:1,slot:0,money:5000,energy:80,hunger:20,mood:60,family:50,rep:5,loc:"home",c:{work:0,call:0,nile:0},done:[],log:[],ts:0,married:false,kids:0,lvl:0,biz:false,sound:true,dist:"khartoum",gfx:"medium"});
+const clamp=s=>{["energy","mood","family"].forEach(k=>s[k]=Math.max(0,Math.min(100,s[k])));s.hunger=Math.max(0,Math.min(100,s.hunger));s.rep=Math.max(0,s.rep)};
+function person(x,y,sk,cl,hat,sc){return`<g transform="translate(${x} ${y}) scale(${sc||1})"><g class="bob"><ellipse cy="36" rx="12" ry="3" fill="#0003"/><rect x="-9" y="8" width="18" height="27" rx="7" fill="${cl}"/><circle r="9" fill="${sk}"/>${hat}<circle cx="-3" cy="-1" r="1.2" fill="#000" class="bl"/><circle cx="3" cy="-1" r="1.2" fill="#000" class="bl"/><path d="M-3 4q3 2 6 0" stroke="#000" fill="none"/></g></g>`}
+const TURBAN='<ellipse cy="-8" rx="10" ry="5" fill="#fff"/>',TOB='<path d="M-11 2q0-15 11-15t11 15v22h-22z" fill="#d9467a" opacity=".92"/><circle r="8" fill="#6b4226"/>';
+function scene(){const t=S.slot,n=t==3,sky=[["#ffd39a","#ff9d5c"],["#8fd3ff","#d8f0ff"],["#ffb673","#f07f4a"],["#0b1230","#2b2f66"]][t],px={home:40,work:105,souq:170,nile:240,mosque:305,tea:360}[S.loc];
+const pal=[60,150,250,330].map(x=>`<g transform="translate(${x} 100)"><rect x="-2" y="0" width="4" height="22" fill="#6b4a2b"/><path d="M0 0q-18-4-24 8M0 0q18-4 24 8M0 0q-8-14-18-12M0 0q8-14 18-12" stroke="${n?'#1d4d2f':'#2f8f4b'}" stroke-width="4" fill="none" stroke-linecap="round"/></g>`).join("");
+return`<svg viewBox="0 0 400 160"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="160" fill="url(#g)"/>
+${n?'<circle cx="330" cy="32" r="14" fill="#fff6c8"/><g fill="#fff"><circle cx="40" cy="20" r="1.5"/><circle cx="120" cy="40" r="1.2"/><circle cx="220" cy="14" r="1.6"/><circle cx="270" cy="38" r="1.2"/></g>':`<circle class="sun" cx="${60+t*110}" cy="${t==1?28:52}" r="20" fill="#ffe27a"/><g class="cl" fill="#fff" opacity=".85"><ellipse cx="80" cy="28" rx="26" ry="8"/><ellipse cx="260" cy="40" rx="30" ry="9"/></g>`}
+<g fill="${n?'#1a2040':'#9a7550'}"><rect x="20" y="78" width="30" height="44"/><rect x="60" y="62" width="26" height="60"/><rect x="95" y="86" width="40" height="36"/><ellipse cx="200" cy="64" rx="15" ry="30"/><rect x="195" y="88" width="10" height="34"/><rect x="250" y="70" width="28" height="52"/><path d="M300 122v-40h12q8-14 16 0h12v40z"/><rect x="350" y="76" width="34" height="46"/></g>
+${n?'<g fill="#ffd86b"><rect x="26" y="88" width="5" height="6"/><rect x="66" y="74" width="5" height="6"/><rect x="255" y="82" width="5" height="6"/><rect x="357" y="88" width="5" height="6"/></g>':''}
+<rect y="120" width="400" height="40" fill="${n?'#173564':'#3a9bd5'}"/><g class="wv" stroke="#fff" stroke-opacity=".55" fill="none"><path d="M-30 130q15-6 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/><path d="M-30 148q15-6 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/></g>
+<g class="fl"><path d="M280 136h40l-6 8h-28z" fill="#8a5a2b"/><path d="M300 136v-18l16 18z" fill="#fff"/></g>
+<rect y="112" width="400" height="10" fill="#6b5236"/>${pal}
+${S.loc=='tea'?person(300,78,'#6b4226','#d9467a',TOB)+'<text x="268" y="112" font-size="18">☕</text>':''}${S.loc=='nile'?person(300,78,'#5a3a24','#3b6ea5',TURBAN)+'<text x="276" y="112" font-size="14">🎵</text>':''}${S.loc=='home'&&S.married?person(95,78,'#6b4226','#2f8f5b',TOB):''}${S.loc=='home'?'<g>'+Array.from({length:S.kids},(_,i)=>person(130+i*22,100,'#5a3a24','#e0a800',TURBAN,.6)).join('')+'</g>':''}
+${person(px,78,'#5a3a24','#fff',TURBAN)}<text x="${px+22}" y="108" font-size="18">${JOBS[S.job].ic}</text><text x="200" y="14" text-anchor="middle" fill="#fff" font-size="9" opacity=".85">الخرطوم – المقرن وبرج الفاتح</text></svg>`}
+function bar(l,v,c){return`<div class="st"><b><span>${l}</span><span>${Math.round(v)}</span></b><div class="bar"><i style="width:${v}%;background:${c}"></i></div></div>`}
+function render(){const a=document.getElementById("app");
+if(gate(a))return;
+if(!S.job){a.innerHTML=`<div class="card"><p>أهلاً بيك في الخرطوم يازول! 🇸🇩 ابدأ حياتك وعيش يومياتك: شغل، أسرة، طلعات ومشاكل.</p><input id="nm" placeholder="اسمك (مثلاً: عبدالرحمن)"><p class="tag">اختار شغلك:</p><div class="grid">${Object.entries(JOBS).map(([k,j])=>`<button onclick="start('${k}')">${j.ic} ${k}<br><span class="tag">${j.d}</span></button>`).join("")}</div></div>`;return}
+clamp(S);
+let h=`<div class="card">${scene()}<div class="top" style="margin:8px 0 0"><b>${S.name} – ${S.job} (${LV[S.lvl]})${S.married?" 💍":""}${"👶".repeat(S.kids)}${S.biz?" 🏪":""}</b><span class="tag">${DIST[S.dist].n} · ${SEAS[seas()]} · يوم ${S.day} · ${SL[S.slot]}</span></div><div style="font-size:20px;font-weight:700;color:var(--grn)">💰 ${S.money.toLocaleString("ar-EG")} جنيه</div></div>`;
+if(ev){h+=`<div class="card ev"><b>${ev[0]}</b><p>${ev[1]}</p><div class="row">${ev[2].map((o,i)=>`<button class="p" onclick="pick(${i})">${o[0]}</button>`).join("")}</div></div>`}
+else{h+=`<div class="card"><div class="row">${Object.keys(DIST).map(k=>`<button class="loc ${S.dist==k?"on":""}" onclick="travel('${k}')">🚏 ${DIST[k].n}</button>`).join("")}</div><div class="row" style="margin-top:8px">${Object.entries(LOCS).map(([k,v])=>`<button class="loc ${S.loc==k?"on":""}" onclick="go('${k}')">${v[0]} ${v[1]}</button>`).join("")}</div></div><div class="card"><b>${LOCS[S.loc][0]} ${LOCS[S.loc][1]}</b><div class="grid" style="margin-top:8px">${ACT[S.loc].map((x,i)=>`<button ${x[2]&&!x[2](S)?"disabled":""} onclick="act(${i})">${x[0]}</button>`).join("")}</div></div>`}
+h+=`<div class="card">${bar("⚡ الطاقة",S.energy,"#e0a800")}${bar("🍽️ الجوع",S.hunger,"#c0392b")}${bar("😊 المزاج",S.mood,"#2f8f5b")}${bar("👨‍👩‍👧 الأسرة",S.family,"#8e5bd6")}${bar("⭐ السمعة",Math.min(100,S.rep),"#3a9bd5")}</div>
+<div class="card"><b>🎯 المهمات</b>${MISS.map((m,i)=>`<div class="st">${S.done.includes(i)?"✅":"⬜"} ${m[0]}</div>`).join("")}</div>${NETUI()}<div class="card"><b>📜 اليوميات</b><div id="log">${S.log.slice(0,25).map(l=>`<div>${l}</div>`).join("")}</div></div>`;
+a.innerHTML=h;ensureWorld();drawChat()}
+function start(j){S.name=document.getElementById("nm").value.trim()||"يازول";S.job=j;L("بدأت حياتك كـ"+j+" في الخرطوم. ربنا يوفقك!");save();render()}
+function L(t){S.log.unshift(`[يوم ${S.day} · ${SL[S.slot]}] ${t}`)}
+function go(k){S.loc=k;if(locPos[k]){target=locPos[k].clone();goF=true}render()}
+function tick(){S.slot++;S.hunger+=8;if(S.hunger>70){S.energy-=8;S.mood-=5;L("جوعان.. لازم تاكل!")}
+if(S.slot>3){S.slot=0;S.day++;S.energy+=15;const ex=300+S.kids*250;S.money-=ex;L("يوم جديد. مصاريف البيت: −"+ex)}
+MISS.forEach((m,i)=>{if(!S.done.includes(i)&&m[1](S)){S.done.push(i);S.money+=2000;S.mood+=10;L("🎉 أنجزت مهمة: "+m[0]+" (+2000)")}});
+if(Math.random()<.35){const e=EVT[Math.floor(Math.random()*EVT.length)];if((!e[3]||S.kids)&&(e[4]===undefined||e[4]===seas()))ev=e}
+}
+function act(i){beep(1);S.c.acts=(S.c.acts||0)+1;duoProg(S.loc);const x=ACT[S.loc][i];L(x[1](S));tick();save();render()}
+function pick(i){beep(2);L(ev[2][i][1](S));ev=null;save();render()}
+const LV=["مبتدئ","محترف","معلم","صاحب اسم"];
+MISS.push(["تزوج وكوّن أسرة",s=>s.married],["ارتقي لدرجة معلم",s=>s.lvl>=2],["افتح مشروعك الخاص",s=>s.biz]);
+EVT.push(["🤒 الولد سخن","أحد أطفالك مريض ومحتاج دكتور.",[["مستشفى خاص (−2500)",s=>{s.money-=2500;s.family+=6;return"الحمد لله خفّ."}],["مستوصف الحي (−800)",s=>{s.money-=800;s.mood-=6;return"انتظرت كتير لكن اتحسّن."}]],1],["🎓 مصاريف مدرسة","الأولاد محتاجين رسوم ومستلزمات.",[["ادفع (−1800)",s=>{s.money-=1800;s.family+=8;return"الأولاد فرحانين."}],["أجّل",s=>{s.family-=8;s.mood-=6;return"زوجتك زعلت."}]],1]);
+ACT.home.push(["💍 اخطب وتزوج (−15000)",s=>{s.money-=15000;s.married=true;s.mood+=25;s.family+=15;return"عرس سوداني بالزغاريد والدلكة والجرتق! 🎉"},s=>!s.married&&s.family>=60&&s.money>=15000],["👶 ربنا يرزقك بطفل (−3000)",s=>{s.money-=3000;s.kids++;s.mood+=20;s.family+=10;return"مبروك المولود! السبوع كان جميل."},s=>s.married&&s.kids<3&&s.money>=3000],["🧸 اقعد مع الأولاد",s=>{s.family+=10;s.mood+=10;s.energy-=5;return"لعبت مع الأولاد وحكيت ليهم حجوة."},s=>s.kids>0]);
+ACT.work.push(["📈 اطلب ترقية",s=>{s.lvl++;s.rep+=3;s.mood+=12;return"ترقّيت لدرجة "+LV[s.lvl]+"! الراتب زاد."},s=>s.lvl<3&&s.c.work>=5*(s.lvl+1)&&s.rep>=12*(s.lvl+1)],["🏪 افتح مشروع (−20000)",s=>{s.money-=20000;s.biz=true;s.rep+=10;return"افتتحت مشروعك الخاص! الله يبارك."},s=>s.lvl>=2&&!s.biz&&s.money>=20000],["📊 اشرف على المشروع",s=>{const p=3000+Math.round(Math.random()*4000);s.money+=p;s.energy-=18;s.rep+=2;return"أرباح المشروع: "+p+" جنيه."},s=>s.biz&&s.energy>=18]);
+let AC=null,mu=null;
+function tone(f,d,v){const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;g.gain.value=v||.08;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function beep(k){if(S.sound===false)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();tone(k==1?523:392,.18);if(!mu){const P=[262,294,330,392,440,523];mu=setInterval(()=>{if(S.sound!==false&&Math.random()<.7)tone(P[Math.floor(Math.random()*6)],1,.03)},600)}}catch(e){}}
+const FB=window.FBCONFIG||{apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
+let auth=null,fs=null,user=null;
+try{if(FB.apiKey!=="YOUR_API_KEY"){firebase.initializeApp(FB);auth=firebase.auth();fs=firebase.firestore()}}catch(e){}
+function save(){S.ts=Date.now();try{localStorage.setItem("yazool",JSON.stringify(S))}catch(e){}
+clearTimeout(saveT);saveT=setTimeout(()=>{if(fs&&user)fs.collection("saves").doc(user.uid).set(JSON.parse(JSON.stringify(S))).catch(()=>{})},800)}
+async function login(){if(!auth){alert("ضع إعدادات Firebase في الملف (FB) أولاً");return}try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){alert("تعذّر تسجيل الدخول")}}
+function logout(){auth&&auth.signOut()}
+function menu(){document.getElementById("app").innerHTML=`<div class="card"><b>⚙️ الحساب والحفظ</b><p>${user?"✅ مرحباً "+user.displayName+" – تقدمك بيتحفظ تلقائياً في السحابة بعد كل حركة.":"💾 الحفظ التلقائي شغال على جهازك. سجّل بقوقل عشان تحفظ تقدمك وتلعب من أي جهاز."}</p><div class="row">${user?'<button onclick="logout()">خروج</button>':'<button class="p" onclick="login()">🔐 دخول بقوقل</button>'}${GFXB()}<button onclick="S.sound=S.sound===false;save();menu()">${S.sound===false?"🔇 الصوت مقفول":"🔊 الصوت شغال"}</button><button onclick="if(confirm('تبدأ من جديد؟')){S=def();ev=null;save();render()}">🔄 لعبة جديدة</button><button class="p" onclick="render()">رجوع</button></div></div>`}
+/* ===== MODDING: كل المحتوى جداول بيانات، عدّلها أو زِد عليها ===== */
+const SEAS=["الشتاء ❄️","الصيف ☀️","الخريف 🌧️","رمضان 🌙","العيد 🎉"];
+const seas=()=>Math.floor((S.day-1)/10)%5;
+const DIST={khartoum:{n:"الخرطوم",g:0xd9c08a},omdurman:{n:"أم درمان",g:0xcdaa72},bahri:{n:"بحري",g:0xc6b98e}};
+const POS={home:[-34,-22],work:[-14,-38],souq:[14,-38],mosque:[34,-22],tea:[28,-2],nile:[0,24]};
+const Q={low:{pr:.7,sh:0,b:16,tr:10,wv:0},medium:{pr:1,sh:1,b:30,tr:22,wv:1},high:{pr:Math.min(window.devicePixelRatio||1,2),sh:2,b:48,tr:36,wv:1}};
+LOCS.uni=["🎓","الجامعة"];LOCS.hospital=["🏥","المستشفى"];LOCS.libya=["🏬","سوق ليبيا"];
+POS.uni=[-54,-22];POS.hospital=[54,-22];POS.libya=[-54,-40];
+ACT.uni=[["📚 حضور محاضرة",s=>{s.energy-=12;s.mood-=2;s.rep+=3;s.c.study=(s.c.study||0)+1;return"حضرت محاضرة ودوّنت ملاحظات."},s=>s.energy>=12],["📝 امتحان (−500)",s=>{s.money-=500;if(Math.random()<.7){s.rep+=6;s.mood+=10;return"نجحت في الامتحان! 🎓"}s.mood-=8;return"رسبت.. حاول تاني."},s=>s.money>=500]];
+ACT.hospital=[["🩺 كشف عند الدكتورة (−1200)",s=>{s.money-=1200;s.energy+=30;s.mood+=5;return"الدكتورة طمّنتك وكتبت ليك فيتامينات."},s=>s.money>=1200],["💉 فحص دوري (−600)",s=>{s.money-=600;s.mood+=4;return"الفحص سليم والحمد لله."},s=>s.money>=600]];
+ACT.libya=[["🛍️ تسوق ملابس (−2500)",s=>{s.money-=2500;s.mood+=15;s.rep+=4;return"اشتريت جلابية وعمة جديدة، شكلك تمام!"},s=>s.money>=2500],["📱 اشتري موبايل (−6000)",s=>{s.money-=6000;s.mood+=25;s.rep+=8;return"موبايل جديد! الشلة كلها حسدتك."},s=>s.money>=6000],["📦 بيع واشتري",s=>{const v=Math.round(800+Math.random()*1500);if(Math.random()<.55){s.money+=v;return"ربحت "+v+" جنيه من الصفقة."}s.money-=Math.round(v/2);return"خسرت "+Math.round(v/2)+" جنيه."},()=>1]];
+MISS.push(["ادرس 3 محاضرات",s=>(s.c.study||0)>=3],["أنجز 3 مهمات للأهالي",s=>Object.values(s.q||{}).filter(x=>x.done).length>=3]);
+const NPCS=[{n:"عم الطيب",loc:"souq",c:0x3b6ea5,h:"tb",l:["الغلا زاد يا ولدي، لكن البركة موجودة!","البامية اليوم طازجة.","السوق ما بيرحم، لكن بنصبر."]},{n:"ست الشاي حاجة آمنة",loc:"tea",c:0xd9467a,h:"tob",sk:0x6b4226,l:["الشاي بالنعناع ما بيخيب ظن زول.","أي حاجة بتحصل في الحي أنا بعرفها قبلك!","اقعد يا ولدي وارتاح."]},{n:"كمال",loc:"nile",c:0x2f8f5b,h:"tb",l:["يازول، النيل في المغرب ما بيتشبع منه.","الليلة طلعة ولا شنو؟","الحياة حلوة لو ضحكنا شوية."]},{n:"الوالدة",loc:"home",c:0x8e5bd6,h:"tob",sk:0x6b4226,l:["اتغدّيت يا ولدي؟ ربنا يفتحها عليك.","ما تنسى تزور الأهل.","الرزق بيجي مع الصبر والدعاء."]},{n:"الشيخ إدريس",loc:"mosque",c:0xe8e0c8,h:"tb",l:["من صبر ظفر يا ولدي.","الجار قبل الدار.","الخير كتير وربنا كريم."]},{n:"أبو بكر",loc:"work",c:0x777777,h:"tb",l:["الشغل عبادة، لكن الراحة حق.","في ترقيات قريبة لو شدّيت حيلك.","يازول، شاي الصباح عليك اليوم!"]}];
+NPCS.push({n:"بروف عمر",loc:"uni",c:0x6b4a8a,h:"tb",l:["العلم نور يا ولدي.","الامتحان ما بخوّف لو ذاكرت.","الجامعة بتفتح ليك أبواب كتيرة."]},{n:"دكتورة سلمى",loc:"hospital",c:0xffffff,h:"tob",sk:0x6b4226,l:["الصحة تاج على رؤوس الأصحاء.","شرب موية كتير في الحر.","الراحة جزء من العلاج."]},{n:"ود البلد",loc:"libya",c:0xb8742a,h:"tb",l:["عندي أحسن بضاعة، والسعر لصاحبي!","الموبايل ده آخر موديل.","تعال فاصل معاي، ما في مشكلة."]});
+NPCS.forEach(p=>ACT[p.loc].push(["💬 ونسة مع "+p.n,s=>{s.mood+=3;s.rep+=1;return p.n+": «"+p.l[Math.floor(Math.random()*p.l.length)]+"»"},()=>1]));
+const QUESTS=[{id:"q1",npc:"عم الطيب",loc:"souq",t:"اشتغل 3 مرات",k:"work",n:3,r:2500,a:"عم الطيب: «اشتغل ثلاث مرات وتعال أكافئك»",d:"عم الطيب: «شاطر! دي مكافأتك»"},{id:"q2",npc:"ست الشاي حاجة آمنة",loc:"tea",t:"اطلع طلعتين على النيل",k:"nile",n:2,r:2000,a:"حاجة آمنة: «اطلع النيل وجيب لي أخبار الحبايب»",d:"حاجة آمنة: «الله يرضى عليك»"},{id:"q3",npc:"الوالدة",loc:"home",t:"اتصل بيها 3 مرات",k:"call",n:3,r:1500,a:"الوالدة: «كلّمني يا ولدي كل يوم»",d:"الوالدة: «ربنا يرضى عليك»"},{id:"q4",npc:"بروف عمر",loc:"uni",t:"احضر 3 محاضرات",k:"study",n:3,r:3500,a:"بروف عمر: «احضر ثلاث محاضرات وتعال»",d:"بروف عمر: «ممتاز، ده الاجتهاد!»"},{id:"q5",npc:"دكتورة سلمى",loc:"hospital",t:"اعمل 8 حركات بنشاط",k:"acts",n:8,r:2000,a:"دكتورة سلمى: «حافظ على نشاطك»",d:"دكتورة سلمى: «صحتك ممتازة»"}];
+QUESTS.forEach(q=>{ACT[q.loc].push(["📜 "+q.npc+": "+q.t,s=>{s.q=s.q||{};s.q[q.id]={b:s.c[q.k]||0};return q.a},s=>!(s.q&&s.q[q.id])],["✅ سلّم مهمة "+q.npc,s=>{s.q[q.id].done=1;s.money+=q.r;s.rep+=5;s.mood+=10;return q.d+" (+"+q.r+")"},s=>s.q&&s.q[q.id]&&!s.q[q.id].done&&(s.c[q.k]||0)-s.q[q.id].b>=q.n])});
+const FD=[["🥣 عصيدة بالملاح",700,55,8],["🍲 كسرة بالبامية",600,50,6],["🥞 قراصة بالدمعة",500,45,5],["🍢 شية وسلطة",1100,60,12],["🧆 فول وطعمية",450,40,3]];
+const fd=f=>[f[0]+" (−"+f[1]+")",s=>{s.money-=f[1];s.hunger-=f[2];s.mood+=f[3];return"أكلت "+f[0]+".. الله يبارك."},s=>s.money>=f[1]&&!(seas()==3&&s.slot<3)];
+FD.slice(0,3).forEach(f=>ACT.home.push(fd(f)));ACT.tea.push(fd(FD[3]),fd(FD[4]));ACT.souq.push(fd(FD[1]));
+EVT.push(["🌧️ سيول وأمطار","الشارع غرقان والمطر نازل بقوة.",[["اجلس في البيت",s=>{s.mood-=3;return"قعدت تتفرج على المطر."}],["امشي (−500)",s=>{s.money-=500;s.energy-=12;return"غرقت لحدي الركبة لكنك وصلت."}]],0,2],["🥵 موجة حر وهبوب","الغبار والحر شديد.",[["موية باردة (−300)",s=>{s.money-=300;s.mood+=2;return"الموية الباردة نعمة."}],["اتحمل",s=>{s.energy-=12;return"تعبت من الحر."}]],0,1],["🍽️ إفطار جماعي","الجيران فاتحين سفرة رمضان في الشارع.",[["شارك",s=>{s.rep+=7;s.mood+=12;s.family+=4;return"إفطار جماعي بالحلو مر والعصيدة. بركة!"}]],0,3],["🐑 عيد سعيد","العيد جاء بالكحك والعيدية.",[["زور الأهل (−1500)",s=>{s.money-=1500;s.family+=14;s.mood+=15;return"عيد مبارك! لمة حلوة."}],["استقبل الضيوف",s=>{s.rep+=6;s.mood+=8;return"البيت امتلأ ضيوف."}]],0,4],["🧥 برد الصباح","الجو بارد الليلة.",[["شاي بزنجبيل (−200)",s=>{s.money-=200;s.mood+=6;return"الشاي بالزنجبيل دفّاك."}]],0,0]);
+const _tk=tick;tick=function(){_tk();const se=seas();if(se==1)S.energy-=3;if(se==3)S.hunger-=4;if(S.slot==0&&(S.day-1)%10==0)L("🗓️ دخل موسم "+SEAS[se]);S.visited=S.visited||[];if(!S.visited.includes(S.dist))S.visited.push(S.dist);achCheck()};
+function travel(k){if(k==S.dist||ev)return;const nm=DIST[k].n,g=(c,e,x)=>s=>{if(s.money<c)return"ما عندك قروش كفاية للمواصلات.";s.money-=c;s.energy-=e;s.dist=k;s.loc="home";tick();return"وصلت "+nm+" ("+x+")"};ev=["🚏 المواصلات","تروح "+nm+" بشنو؟",[["🛺 ركشة (−600)",g(600,3,"ركشة")],["🚐 أمجاد (−250)",g(250,8,"أمجاد")],["🚌 بص مزدحم (−150)",g(150,15,"بص")]]];render()}
+function GFXB(){return'<span class="tag">الجرافيك:</span>'+["low","medium","high"].map(q=>`<button ${S.gfx==q?'class="p"':''} onclick="S.gfx='${q}';save();render();menu()">${{low:"منخفض",medium:"متوسط",high:"عالي"}[q]}</button>`).join("")}
+/* ===== محرك 3D (three.js) ===== */
+function scene(){return""}
+const T=THREE;let R,SC,CAM,sun,hemi,W,water,boat,pl,rain,npcs=[],cars=[],locPos={},target=null,goF=false,keys={},lastT=0,wkey="",lampM;
+const M=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{}));
+function rs(n){return()=>(n=(n*16807)%2147483647)/2147483647}
+function human(c,hat,sk,sc){const g=new T.Group(),sm=M(sk||0x5a3a24),A=(o,x,y,z)=>{o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+A(new T.Mesh(new T.CylinderGeometry(.34,.4,1.1,10),M(c)),0,1.25,0);A(new T.Mesh(new T.SphereGeometry(.27,12,10),sm),0,2.05,0);A(new T.Mesh(new T.SphereGeometry(.04,6,6),M(0)),-.1,2.1,.24);A(new T.Mesh(new T.SphereGeometry(.04,6,6),M(0)),.1,2.1,.24);
+if(hat=="tb")A(new T.Mesh(new T.SphereGeometry(.31,12,8,0,6.3,0,1.2),M(0xffffff)),0,2.12,0);if(hat=="tb")A(new T.Mesh(new T.CylinderGeometry(.4,.52,.9,12),M(c)),0,.85,0);
+if(hat=="tob"){A(new T.Mesh(new T.ConeGeometry(.62,1.7,14),M(c)),0,1.0,0);A(new T.Mesh(new T.SphereGeometry(.3,12,8,0,6.3,0,1.8),M(c)),0,2.1,0)}
+const lg=(x,m,y,h)=>{const p=new T.Group();p.position.set(x,y,0);const b=new T.Mesh(new T.BoxGeometry(.2,h,.22),m);b.position.y=-h/2;b.castShadow=true;p.add(b);if(y==.7){const f=new T.Mesh(new T.BoxGeometry(.22,.1,.34),M(0x222222));f.position.set(0,-h,.06);p.add(f)}g.add(p);return p};
+const dk=M(0x333333);g.userData={l:lg(-.14,dk,.7,.7),r:lg(.14,dk,.7,.7),a:lg(-.45,hat?M(c):sm,1.7,.7),b:lg(.45,hat?M(c):sm,1.7,.7)};g.scale.setScalar(sc||1);return g}
+function walk(g,k){const u=g.userData,w=Math.sin(lastT/90)*k;u.l.rotation.x=w;u.r.rotation.x=-w;u.a.rotation.x=-w;u.b.rotation.x=w}
+function label(t,sc){const c=document.createElement("canvas");c.width=320;c.height=80;const x=c.getContext("2d");x.fillStyle="rgba(20,14,8,.7)";x.fillRect(0,10,320,60);x.font="bold 32px sans-serif";x.fillStyle="#fff";x.textAlign="center";x.fillText(t,160,53);const p=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));p.scale.set(7*(sc||1),1.75*(sc||1),1);return p}
+function sz(){const st=document.getElementById("stage"),w=st.clientWidth||360;R.setSize(w,280);CAM.aspect=w/280;CAM.updateProjectionMatrix()}
+function init3D(){const st=document.getElementById("stage");R=new T.WebGLRenderer({antialias:S.gfx!="low"});st.style.cssText="height:280px;border-radius:14px;overflow:hidden;margin-bottom:10px;touch-action:none;position:relative";st.appendChild(R.domElement);
+const pad=document.createElement("div");pad.style.cssText="position:absolute;left:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,44px);gap:4px;direction:ltr;user-select:none;-webkit-user-select:none";
+[0,["w","▲"],0,["a","◀"],["s","▼"],["d","▶"]].forEach(c=>{const b=document.createElement("div");if(c){b.textContent=c[1];b.style.cssText="height:44px;border-radius:10px;background:rgba(0,0,0,.38);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;touch-action:none";const on=v=>e=>{e.preventDefault();keys[c[0]]=v};b.onpointerdown=on(1);["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,on(0)))}pad.appendChild(b)});st.appendChild(pad);
+SC=new T.Scene();CAM=new T.PerspectiveCamera(55,1,.5,320);hemi=new T.HemisphereLight(0xffffff,0x886644,.7);SC.add(hemi);sun=new T.DirectionalLight(0xffffff,1);sun.shadow.bias=-.0005;R.shadowMap.type=T.PCFSoftShadowMap;const c=sun.shadow.camera;c.left=c.bottom=-80;c.right=c.top=80;c.far=320;SC.add(sun);
+lampM=new T.MeshStandardMaterial({color:0xffe9a0,emissive:0xffcc55,emissiveIntensity:0});
+const rp=new Float32Array(3000);for(let i=0;i<500;i++){const x=(Math.random()-.5)*60,y=Math.random()*30,z=(Math.random()-.5)*60;rp.set([x,y,z,x,y-.8,z],i*6)}
+const rg=new T.BufferGeometry();rg.setAttribute("position",new T.BufferAttribute(rp,3));rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:0xaac4ff,transparent:true,opacity:.5}));rain.frustumCulled=false;rain.visible=false;SC.add(rain);
+pl=human(0xffffff,"tb",0x5a3a24);SC.add(pl);swap(pl,"player");addEventListener("resize",sz);
+R.domElement.addEventListener("pointerdown",e=>{const b=R.domElement.getBoundingClientRect(),m=new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),rc=new T.Raycaster(),p=new T.Vector3();rc.setFromCamera(m,CAM);if(rc.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),p)){p.x=Math.max(-70,Math.min(70,p.x));p.z=Math.max(-58,Math.min(34,p.z));target=p;goF=false}});
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=1});addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=0});requestAnimationFrame(loop)}
+function buildWorld(){const q=Q[S.gfx||"medium"],d=DIST[S.dist||"khartoum"],r=rs(S.dist=="bahri"?3:S.dist=="omdurman"?5:7);
+R.setPixelRatio(q.pr);R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(q.sh==2?2048:1024,q.sh==2?2048:1024);sz();
+if(W)SC.remove(W);W=new T.Group();SC.add(W);npcs=[];cars=[];ovm={};
+const P=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;W.add(o);return o},B=(w,h,dp)=>new T.BoxGeometry(w,h,dp);
+P(new T.PlaneGeometry(240,170),M(d.g),0,0,-25).rotation.x=-Math.PI/2;
+P(B(240,.12,8),M(0x3a3a3a),0,.06,-8);for(let x=-110;x<110;x+=10)P(B(4,.14,.25),M(0xffffff),x,.07,-8);P(B(240,.15,7),M(0xb9a27c),0,.07,29);
+const pal=[0xe8d8b0,0xd9b98a,0xc9a37a,0xe0e0d8,0xb8a090,0xcfae77];
+for(let i=0;i<q.b;i++){const w=5+r()*7,h=6+r()*20,x=-100+r()*200,z=-58-r()*30;P(B(w,h,w),M(pal[Math.floor(r()*6)]),x,h/2,z);if(q.b>16)P(B(w*.8,h*.45,.1),lampM,x,h*.55,z+w/2+.06)}
+for(let i=0;i<q.tr;i++){const x=-95+r()*190,z=r()<.6?25.5+r()*3:-2.5+r()*1.5,t=P(new T.CylinderGeometry(.2,.3,6,6),M(0x6b4a2b),x,3,z);for(let k=0;k<5;k++){const l=P(new T.SphereGeometry(1,8,6),M(0x2f8f4b),x,6.2,z);l.scale.set(2.6,.12,.6);l.rotation.y=k*1.26}}
+for(let i=0;i<10;i++){const x=-90+i*20;P(B(.2,5,.2),M(0x333333),x,2.5,22);P(new T.SphereGeometry(.5,8,6),lampM,x,5.1,22)}
+water=P(new T.PlaneGeometry(240,60,40,12),M(0x2f86c9,{roughness:.25,metalness:.2}),0,.1,64);water.rotation.x=-Math.PI/2;water.receiveShadow=true;
+boat=new T.Group();const hl=new T.Mesh(B(3.4,.6,1.2),M(0x8a5a2b)),sl=new T.Mesh(new T.ConeGeometry(1,3.2,3),M(0xffffff));sl.position.set(0,2,0);hl.castShadow=sl.castShadow=true;boat.add(hl,sl);boat.position.set(22,.3,48);W.add(boat);
+if(S.dist=="khartoum"){P(new T.CylinderGeometry(2.5,3,20,12),M(0xcfd6e0,{metalness:.4}),-62,10,-45);const e=P(new T.SphereGeometry(7,16,12),M(0xcfd6e0,{metalness:.5,roughness:.3}),-62,27,-45);e.scale.y=1.4}
+if(S.dist=="omdurman"){P(B(14,8,14),M(0xe9e0c8),-62,4,-45);P(new T.SphereGeometry(7,16,8,0,6.3,0,1.6),M(0xe0c060),-62,8,-45);[-8,8].forEach(o=>P(new T.CylinderGeometry(.8,1,14,8),M(0xf2ead2),-62+o,7,-52))}
+if(S.dist=="bahri"){P(B(150,1,6),M(0x777777),0,7,66);for(let x=-60;x<=60;x+=20)P(B(1.5,7,1.5),M(0x666666),x,3.5,66)}
+const loc=(k,x,z,col,roof,ic,nm)=>{if(k=="nile"){P(B(9,.4,10),M(0x8a5a2b),x,.2,z+5);const l=label(ic+" "+nm);l.position.set(x,4,z+5);W.add(l);locPos[k]=new T.Vector3(x,0,z);return}P(B(11,6,9),M(col),x,3,z);P(B(12,.6,10),M(roof),x,6.3,z);P(B(2,3,.2),M(0x4a2f1b),x,1.5,z+4.6);[-3.5,3.5].forEach(o=>P(B(1.8,1.6,.2),lampM,x+o,3.8,z+4.6));P(B(11,.3,3),M(roof),x,4.6,z+5.8);[-5,5].forEach(o=>P(B(.2,4.5,.2),M(0x555555),x+o,2.25,z+7.2));if(k=="hospital"){P(B(2.4,.7,.2),M(0xd32f2f),x,5.4,z+4.7);P(B(.7,2.4,.2),M(0xd32f2f),x,5.4,z+4.7)}if(k=="mosque"){P(new T.SphereGeometry(3,16,8,0,6.3,0,1.6),M(0xffffff),x,6.6,z);P(new T.CylinderGeometry(.5,.7,12,8),M(0xffffff),x+7,6,z)}const l=label(ic+" "+nm);l.position.set(x,10,z);W.add(l);locPos[k]=new T.Vector3(x,0,z+8)};
+for(const k in LOCS){const c={home:[0xe8d8b0,0xa0522d],work:[0x8aa0b8,0x556677],souq:[0xb86a3a,0x7a3b1c],mosque:[0xf0ead6,0xcfc6a4],tea:[0xe0a050,0xe65c1c],nile:[0,0],uni:[0xd8c8a0,0x8a3b3b],hospital:[0xf2f2f2,0x2f8f8f],libya:[0xc07a3a,0x3b5a7a]}[k];loc(k,POS[k][0],POS[k][1],c[0],c[1],LOCS[k][0],LOCS[k][1])}
+NPCS.forEach(p=>{const h=human(p.c,p.h,p.sk);h.position.copy(locPos[p.loc]).add(new T.Vector3(3,0,-1));h.rotation.y=-.8;const l=label(p.n,.5);l.position.y=3.5;h.add(l);W.add(h);npcs.push(h);swap(h,p.h=="tob"?"woman":"man")});
+if(S.married){const h=human(0xd9467a,"tob",0x6b4226);h.position.copy(locPos.home).add(new T.Vector3(-3,0,0));W.add(h)}
+for(let i=0;i<S.kids;i++){const h=human(0xe0a800,"tb",0x5a3a24,.55);h.position.copy(locPos.home).add(new T.Vector3(-1+i*1.4,0,2));W.add(h)}
+for(let i=0;i<5;i++){const g=new T.Group(),dir=i%2?1:-1,b=new T.Mesh(B(4,1.1,1.8),M([0xe0a800,0xffffff,0xc0392b,0x3b6ea5,0x2f8f5b][i])),c=new T.Mesh(B(2,.8,1.6),M(0x223344));b.position.y=.9;c.position.set(-.2,1.8,0);b.castShadow=c.castShadow=true;g.add(b,c);g.position.set(-90+i*40,0,dir>0?-6.3:-9.7);W.add(g);cars.push({g,v:dir*(8+i*1.5)})}
+pl.position.copy(locPos[S.loc]||locPos.home);target=null;goF=false}
+function applyTime(){const t=S.slot,n=t==3,se=seas(),c=new T.Color([0xffc58a,0xa6dcff,0xff9a5c,0x0b1230][t]);if(se==1)c.lerp(new T.Color(0xe8c987),.25);if(se==2)c.lerp(new T.Color(0x7d8a99),.5);SC.background=c;SC.fog=new T.Fog(c,60,se==1?140:200);sun.intensity=n?.12:1.1;sun.color.set(t==1||t==3?0xffffff:0xffb070);const a=[.5,1.45,2.3,2.8][t];sun.position.set(Math.cos(a)*90,Math.sin(a)*90+10,40);hemi.intensity=n?.25:.75;hemi.color.set(n?0x4455aa:0xffffff);lampM.emissiveIntensity=n?1.6:0;rain.visible=se==2}
+function loop(t){requestAnimationFrame(loop);if(!W)return;const dt=Math.min(.05,(t-lastT)/1000||.016);lastT=t;
+if(S.job){const mv=new T.Vector3((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));
+if(mv.lengthSq()){target=null;goF=false;mv.normalize()}else if(target){mv.subVectors(target,pl.position);mv.y=0;if(mv.length()<.6){target=null;goF=false;mv.set(0,0,0)}else mv.normalize()}
+const mo=mv.lengthSq()>0;if(mo){pl.position.addScaledVector(mv,7*dt);pl.position.x=Math.max(-70,Math.min(70,pl.position.x));pl.position.z=Math.max(-58,Math.min(34,pl.position.z));const a=Math.atan2(mv.x,mv.z),df=((a-pl.rotation.y+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;pl.rotation.y+=df*Math.min(1,dt*10)}
+walk(pl,mo?.7:0);
+if(mo&&!goF&&!ev){let bk=null,bd=1e9;for(const k in locPos){const d=pl.position.distanceTo(locPos[k]);if(d<bd){bd=d;bk=k}}if(bd<5&&bk!=S.loc){S.loc=bk;render()}}}
+Object.values(ovm).forEach(v=>{const h=v.h,dx=v.x-h.position.x,dz=v.z-h.position.z,d=Math.hypot(dx,dz);if(d>.05){h.position.x+=dx*Math.min(1,dt*3);h.position.z+=dz*Math.min(1,dt*3);h.rotation.y=Math.atan2(dx,dz);walk(h,d>.4?.7:0)}else walk(h,0)});cars.forEach(c=>{c.g.position.x+=c.v*dt;if(c.g.position.x>115)c.g.position.x=-115;if(c.g.position.x<-115)c.g.position.x=115});
+if(Q[S.gfx||"medium"].wv){const p=water.geometry.attributes.position,tt=t/1000;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*.2+tt)*.2+Math.cos(p.getY(i)*.3+tt*1.3)*.15);p.needsUpdate=true}
+boat.position.y=.3+Math.sin(t/700)*.1;boat.rotation.z=Math.sin(t/900)*.05;boat.position.x=22+Math.sin(t/6000)*8;
+if(rain.visible){const a=rain.geometry.attributes.position.array;for(let i=0;i<500;i++){a[i*6+1]-=dt*35;a[i*6+4]-=dt*35;if(a[i*6+4]<0){const h=30+Math.random()*5;a[i*6+1]=h;a[i*6+4]=h-.8}}rain.geometry.attributes.position.needsUpdate=true;rain.position.set(pl.position.x,0,pl.position.z)}
+const k=1-Math.pow(.001,dt);CAM.position.lerp(new T.Vector3(pl.position.x,10,pl.position.z+15),k);CAM.lookAt(pl.position.x,pl.position.y+1.5,pl.position.z-2);R.render(SC,CAM)}
+/* ===== أونلاين: لاعبون ودردشة ومهمات مشتركة (Firestore) ===== */
+let authReady=false,hbT=0,others={},ovm={},chatMsgs=[],dms=[],duos=[],chatTo=null,pdoc=null,unsubP=null,unsubC=null,unsubD=null,unsubU=null;
+const DUO=[{t:"جهّزا فرح الحي: كل واحد يشتغل 3 مرات",k:"work",n:3,r:3000},{t:"طلعة نيل مشتركة: كل واحد يطلع طلعة",k:"nile",n:1,r:2000},{t:"صلاة جماعة: كل واحد يزور الجامع مرتين",k:"mosque",n:2,r:2500}];
+const myName=()=>S.name||(user&&user.displayName)||"لاعب";
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function gate(a){const card=h=>{a.innerHTML='<div class="card">'+h+'</div>';return 1};
+if(!navigator.onLine)return card("<b>📶 لا يوجد اتصال</b><p>يازول لعبة أونلاين وتحتاج إنترنت. أعد الاتصال وستكمل تلقائياً.</p>");
+if(!auth)return card("<b>⚙️ إعداد Firebase مطلوب</b><p>ضع إعدادات مشروعك في <code>FB</code> داخل الملف (راجع README).</p>");
+if(!authReady)return card("⏳ جاري التحميل…");
+if(!user)return card('<b>🇸🇩 يازول أونلاين</b><p>سجّل دخولك بقوقل لتلعب مع لاعبين حقيقيين في الخرطوم وتحفظ تقدمك.</p><button class="p" onclick="login()">🔐 دخول بقوقل</button>');return 0}
+addEventListener("online",()=>render());addEventListener("offline",()=>render());
+function startNet(){if(!fs||!user)return;stopNet();pdoc=fs.collection("players").doc(user.uid);subP();
+unsubC=fs.collection("chat").orderBy("ts","desc").limit(30).onSnapshot(q=>{chatMsgs=q.docs.map(d=>d.data()).reverse();drawChat()});
+unsubD=fs.collection("dm").where("p","array-contains",user.uid).limit(60).onSnapshot(q=>{dms=q.docs.map(d=>d.data());drawChat()});
+unsubU=fs.collection("duos").where("p","array-contains",user.uid).onSnapshot(q=>{duos=q.docs.map(d=>Object.assign({id:d.id},d.data()));duoCheck();drawChat()});
+unsubL=fs.collection("scores").orderBy("score","desc").limit(10).onSnapshot(q=>{lb=q.docs.map(d=>Object.assign({id:d.id},d.data()));drawLB()});hbT=setInterval(pulse,2500)}
+function subP(){unsubP&&unsubP();unsubP=fs.collection("players").where("dist","==",S.dist).onSnapshot(q=>{others={};q.docs.forEach(d=>{if(d.id!=user.uid)others[d.id]=d.data()});syncOthers();drawChat()})}
+function pulse(){if(!pdoc||!S.job||!pl)return;syncOthers();scoreSync();pdoc.set({n:myName(),x:+pl.position.x.toFixed(1),z:+pl.position.z.toFixed(1),dist:S.dist,loc:S.loc,ts:Date.now(),m:!!S.married}).catch(()=>{})}
+function stopNet(){[unsubP,unsubC,unsubD,unsubU,unsubL].forEach(f=>f&&f());clearInterval(hbT);if(pdoc)pdoc.delete().catch(()=>{})}
+addEventListener("pagehide",()=>{if(pdoc)pdoc.delete().catch(()=>{})});
+function syncOthers(){if(!W)return;const now=Date.now();for(const id in ovm)if(!others[id]||now-others[id].ts>20000){W.remove(ovm[id].h);delete ovm[id]}
+for(const id in others){const o=others[id];if(now-o.ts>20000)continue;let v=ovm[id];if(!v){const h=human(o.m?0xe8a0b8:0x2d6a9f,"tb",0x6b4a30),l=label("👤 "+o.n,.55);l.position.y=3.6;h.add(l);h.position.set(o.x,0,o.z);W.add(h);v=ovm[id]={h}}v.x=o.x;v.z=o.z}}
+function NETUI(){return ACHUI()+'<div class="card"><b>🏆 لوحة المتصدرين</b><div id="lb"></div></div><div class="card"><b>🌍 اللاعبون في '+DIST[S.dist].n+'</b><div id="plist"></div></div><div class="card"><b>💬 الدردشة</b><div id="chat" style="max-height:130px;overflow:auto;font-size:14px;line-height:1.7;margin:6px 0"></div><div class="row"><input id="ci" maxlength="160" placeholder="اكتب رسالة…" style="flex:1" onkeydown="if(event.key===\'Enter\')sendChat()"><button class="p" onclick="sendChat()">إرسال</button></div></div>'}
+function drawChat(){if(!user)return;const c=document.getElementById("chat");if(!c)return;
+const all=chatMsgs.map(m=>Object.assign({k:"g"},m)).concat(dms.map(m=>Object.assign({k:"p"},m))).sort((a,b)=>a.ts-b.ts).slice(-40);
+c.innerHTML=all.map(m=>"<div>"+(m.k=="p"?"🔒 ":"")+"<b>"+esc(m.n)+":</b> "+esc(m.t)+"</div>").join("");c.scrollTop=1e5;
+const ids=Object.keys(others).filter(id=>Date.now()-others[id].ts<20000),p=document.getElementById("plist");if(!p)return;
+p.innerHTML=(ids.length?ids.map(id=>'<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1">👤 '+esc(others[id].n)+'</span><button onclick="chatTo=\''+id+'\';drawChat()">🔒 همسة</button><button onclick="invite(\''+id+'\')">🤝 مهمة</button></div>').join(""):'<div class="tag">ما في لاعبين تانيين هنا الآن. جرّب حي تاني أو انتظر.</div>')+(chatTo?'<div class="tag">الدردشة: همسة إلى '+esc(others[chatTo]?others[chatTo].n:"لاعب")+' <button onclick="chatTo=null;drawChat()">للكل</button></div>':'<div class="tag">الدردشة: للجميع</div>')+duoHTML();drawLB()}
+function sendChat(){const i=document.getElementById("ci"),t=i.value.trim().slice(0,160);if(!t||!fs||!user)return;i.value="";
+if(chatTo)fs.collection("dm").add({p:[user.uid,chatTo],u:user.uid,n:myName(),t,ts:Date.now()}).catch(()=>{});else fs.collection("chat").add({u:user.uid,n:myName(),t,ts:Date.now()}).catch(()=>{})}
+function invite(id){const o=others[id];if(!o||!fs)return;const mi=Math.floor(Math.random()*DUO.length);fs.collection("duos").add({p:[user.uid,id],names:{[user.uid]:myName(),[id]:o.n},mi,st:"pending",pr:{[user.uid]:0,[id]:0},cl:{},from:user.uid,ts:Date.now()}).then(()=>{L("أرسلت دعوة مهمة لـ"+o.n)}).catch(()=>{})}
+function duoSt(id,st){fs.collection("duos").doc(id).update({st}).catch(()=>{})}
+function duoHTML(){return duos.filter(d=>d.st!="declined"&&!(d.cl&&d.cl[d.p[0]]&&d.cl[d.p[1]])).map(d=>{const me=user.uid,ot=d.p.find(x=>x!=me),on=esc((d.names&&d.names[ot])||"لاعب"),m=DUO[d.mi];
+if(d.st=="pending")return d.from==me?'<div class="card ev">🤝 دعوة مهمة لـ'+on+'.. بانتظار الرد</div>':'<div class="card ev">🤝 '+on+' يدعوك: '+m.t+'<div class="row"><button class="p" onclick="duoSt(\''+d.id+'\',\'active\')">قبول</button><button onclick="duoSt(\''+d.id+'\',\'declined\')">رفض</button></div></div>';
+return'<div class="card ev">🤝 '+m.t+' مع '+on+'<br>أنت: '+(d.pr[me]||0)+'/'+m.n+' · هو: '+(d.pr[ot]||0)+'/'+m.n+'</div>'}).join("")}
+function duoProg(loc){if(!user||!fs)return;duos.forEach(d=>{const m=DUO[d.mi];if(d.st=="active"&&m.k==loc&&(d.pr[user.uid]||0)<m.n)fs.collection("duos").doc(d.id).update({["pr."+user.uid]:firebase.firestore.FieldValue.increment(1)}).catch(()=>{})})}
+function duoCheck(){if(!user)return;duos.forEach(d=>{if(d.st!="active")return;const m=DUO[d.mi];if(d.p.every(x=>(d.pr[x]||0)>=m.n)&&!(d.cl&&d.cl[user.uid])){S.money+=m.r;S.rep+=10;S.mood+=10;S.coop=(S.coop||0)+1;achCheck();L("🤝 أنجزتما المهمة المشتركة! (+"+m.r+")");fs.collection("duos").doc(d.id).update({["cl."+user.uid]:true}).catch(()=>{});save();render()}})}
+/* ===== نماذج glTF اختيارية: ضع ملفات في public/models/ (player.glb, man.glb, woman.glb) ===== */
+const GL=T.GLTFLoader?new T.GLTFLoader():null,mc={};
+function swap(g,n){if(!GL||S.gfx!="high"||mc[n]===0)return;const ok=o=>{const m=o.clone(true);g.children.forEach(c=>{if(!c.isSprite)c.visible=false});g.add(m)};if(mc[n])return ok(mc[n]);GL.load("models/"+n+".glb",gl=>{gl.scene.traverse(o=>{o.castShadow=true});mc[n]=gl.scene;ok(gl.scene)},undefined,()=>{mc[n]=0})}
+/* ===== إنجازات ولوحة متصدرين ===== */
+const ACH=[["💰 أول 20 ألف",s=>s.money>=20000],["💍 عريس",s=>s.married],["👶 أب",s=>s.kids>0],["🏪 صاحب مشروع",s=>s.biz],["🎓 طالب مجتهد",s=>(s.c.study||0)>=3],["🌊 عاشق النيل",s=>s.c.nile>=3],["⭐ سمعة كبيرة",s=>s.rep>=60],["📅 عشرين يوم",s=>s.day>=21],["🚏 جوّال",s=>(s.visited||[]).length>=3],["🤝 لاعب متعاون",s=>(s.coop||0)>=1]];
+function achCheck(){S.ach=S.ach||[];ACH.forEach((a,i)=>{if(!S.ach.includes(i)&&a[1](S)){S.ach.push(i);S.money+=1000;L("🏅 إنجاز جديد: "+a[0]+" (+1000)")}})}
+function ACHUI(){return'<div class="card"><b>🏅 الإنجازات</b><div class="row" style="margin-top:6px">'+ACH.map((a,i)=>'<span class="tag" style="padding:4px 8px;border:1px solid var(--bd);border-radius:10px;'+((S.ach||[]).includes(i)?'color:var(--grn);font-weight:700':'opacity:.5')+'">'+a[0]+'</span>').join("")+'</div></div>'}
+let lb=[],lastSc=-1,unsubL=null;
+const score=()=>Math.round(S.money+S.rep*200+S.day*100+(S.married?2000:0)+S.kids*1000+(S.biz?10000:0)+S.lvl*3000+(S.ach||[]).length*1500);
+function scoreSync(){if(!user||!fs)return;const sc=score();if(sc!=lastSc){lastSc=sc;fs.collection("scores").doc(user.uid).set({n:myName(),score:sc,ts:Date.now()}).catch(()=>{})}}
+function drawLB(){const e=document.getElementById("lb");if(!e||!user)return;e.innerHTML=lb.length?lb.map((x,i)=>'<div class="st"><b><span>'+(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+esc(x.n)+(x.id==user.uid?" (أنت)":"")+'</span><span>'+Number(x.score).toLocaleString("ar-EG")+'</span></b></div>').join(""):'<div class="tag">لا نتائج بعد.</div>'}
+function ensureWorld(){try{if(!R)init3D();const k=[S.dist,S.gfx,S.married,S.kids].join();if(k!=wkey){wkey=k;buildWorld();if(fs&&user&&unsubP)subP()}applyTime()}catch(e){const st=document.getElementById("stage");if(st)st.textContent="⚠️ جهازك لا يدعم 3D (WebGL)."}}
+try{S=Object.assign(def(),JSON.parse(localStorage.getItem("yazool")))}catch(e){S=def()}
+render();
+if(auth)auth.onAuthStateChanged(async u=>{user=u;authReady=true;if(u){try{const d=await fs.collection("saves").doc(u.uid).get();if(d.exists&&d.data().ts>S.ts)S=Object.assign(def(),d.data());else save()}catch(e){}startNet()}else stopNet();render()});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script></body></html>
